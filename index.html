@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3fbff">
+  <title>COIN RUSH — Grab the gold!</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: #183a5a;
+      background: #f3fbff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --navy: #173653;
+      --blue: #3576d3;
+      --yellow: #ffd443;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 10% 10%, rgba(255, 232, 168, .55), transparent 33%),
+        radial-gradient(ellipse at 90% 13%, rgba(199, 235, 255, .9), transparent 35%),
+        #f3fbff;
+    }
+
+    button { font: inherit; }
+
+    .page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 22px 18px 18px;
+    }
+
+    .topbar {
+      width: min(100%, 960px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 3px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: .17em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 13px;
+      background: #fff0b9;
+      box-shadow: 0 4px 0 #f0d789;
+      font-size: 21px;
+      letter-spacing: 0;
+    }
+
+    .sound-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 13px;
+      border: 1px solid #dfebf1;
+      border-radius: 13px;
+      background: rgba(255,255,255,.8);
+      color: #47647a;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s ease, background .15s ease;
+    }
+
+    .sound-button:hover { transform: translateY(-1px); background: #fff; }
+    .sound-button:focus-visible, .primary-button:focus-visible, .touch-button:focus-visible {
+      outline: 3px solid #4c91ec;
+      outline-offset: 3px;
+    }
+
+    .game-shell {
+      width: min(100%, 960px);
+      overflow: hidden;
+      border: 7px solid #fff;
+      border-radius: 29px;
+      background: #b9e7f6;
+      box-shadow: 0 22px 55px rgba(49, 91, 120, .15), 0 5px 14px rgba(49, 91, 120, .08);
+    }
+
+    .hud {
+      position: absolute;
+      z-index: 2;
+      top: 18px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .stat {
+      display: flex;
+      min-width: 98px;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 16px;
+      background: rgba(255,255,255,.82);
+      box-shadow: 0 4px 13px rgba(59, 107, 129, .1);
+      backdrop-filter: blur(7px);
+    }
+
+    .stat-icon { font-size: 20px; line-height: 1; }
+    .stat-copy { display: flex; flex-direction: column; gap: 2px; }
+    .stat-label { color: #7892a2; font-size: 9px; font-weight: 900; letter-spacing: .13em; }
+    .stat-value { color: var(--navy); font-size: 18px; font-weight: 900; line-height: 1; }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      min-height: 350px;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 94px 20px 54px;
+      background: rgba(40, 90, 120, .10);
+      transition: opacity .2s ease, visibility .2s ease;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .dialog {
+      width: min(100%, 370px);
+      padding: 24px 28px 23px;
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 26px;
+      background: rgba(255,255,255,.93);
+      box-shadow: 0 15px 40px rgba(31, 77, 104, .18);
+      text-align: center;
+      backdrop-filter: blur(10px);
+      animation: pop-in .35s cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    @keyframes pop-in {
+      from { opacity: 0; transform: translateY(10px) scale(.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .hero-emoji { margin-bottom: 3px; font-size: 43px; line-height: 1.25; }
+    .dialog h1 {
+      margin: 0;
+      color: var(--navy);
+      font-size: clamp(28px, 6vw, 39px);
+      font-weight: 1000;
+      letter-spacing: .055em;
+      line-height: 1.1;
+    }
+
+    .dialog h1 span { color: #f3b900; }
+    .dialog p { margin: 10px 0 18px; color: #698396; font-size: 14px; line-height: 1.5; }
+
+    .primary-button {
+      width: 100%;
+      min-height: 53px;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #ffda57, #ffc82e);
+      box-shadow: 0 5px 0 #e8ad20, 0 9px 18px rgba(218, 162, 34, .2);
+      color: #5d4510;
+      font-size: 16px;
+      font-weight: 1000;
+      letter-spacing: .045em;
+      cursor: pointer;
+      transition: transform .13s ease, box-shadow .13s ease;
+    }
+
+    .primary-button:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #e8ad20, 0 11px 20px rgba(218, 162, 34, .23); }
+    .primary-button:active { transform: translateY(3px); box-shadow: 0 2px 0 #e8ad20; }
+
+    .instructions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 17px;
+      color: #8096a5;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    kbd {
+      padding: 4px 7px;
+      border: 1px solid #dce7ed;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: #f7fafb;
+      color: #496477;
+      font: inherit;
+    }
+
+    .touch-controls {
+      position: absolute;
+      z-index: 2;
+      right: 16px;
+      bottom: 16px;
+      left: 16px;
+      display: none;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .touch-button {
+      display: grid;
+      width: 58px;
+      height: 58px;
+      place-items: center;
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 19px;
+      background: rgba(255,255,255,.75);
+      box-shadow: 0 4px 13px rgba(39, 84, 104, .13);
+      color: #376e95;
+      font-size: 25px;
+      font-weight: 900;
+      pointer-events: auto;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .touch-button:active, .touch-button.is-down { transform: scale(.94); background: white; }
+
+    .hint {
+      margin: 0;
+      color: #7991a0;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .hint strong { color: #536f81; }
+
+    @media (pointer: coarse), (max-width: 680px) {
+      .touch-controls { display: flex; }
+      .page { justify-content: flex-start; gap: 12px; padding: 14px 12px 12px; }
+      .brand { font-size: 13px; }
+      .game-shell { border-width: 5px; border-radius: 22px; }
+      .stage { min-height: 300px; }
+      .hud { top: 11px; left: 11px; right: 11px; }
+      .stat { min-width: 82px; gap: 6px; padding: 8px 10px; border-radius: 13px; }
+      .stat-icon { font-size: 17px; }
+      .stat-value { font-size: 16px; }
+      .stat-label { font-size: 8px; }
+      .overlay { padding: 83px 15px 49px; }
+      .dialog { width: min(100%, 330px); padding: 19px 21px 18px; border-radius: 22px; }
+      .hero-emoji { font-size: 36px; }
+      .dialog p { margin: 7px 0 13px; font-size: 13px; }
+      .primary-button { min-height: 49px; }
+      .instructions { margin-top: 14px; }
+      .hint { font-size: 11px; }
+    }
+
+    @media (max-width: 420px) {
+      .stage { min-height: 340px; aspect-ratio: 4 / 5; }
+      .page { min-height: 100svh; }
+      .overlay { padding-top: 76px; padding-bottom: 50px; }
+      .touch-controls { bottom: 12px; }
+      .touch-button { width: 54px; height: 54px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">🪙</span> COIN RUSH</div>
+      <button class="sound-button" id="soundToggle" type="button" aria-pressed="false" aria-label="Turn sound off">
+        <span id="soundIcon" aria-hidden="true">🔊</span><span id="soundLabel">SOUND ON</span>
+      </button>
+    </header>
+
+    <section class="game-shell" aria-label="Coin Rush game">
+      <div class="stage" id="stage">
+        <canvas id="gameCanvas" aria-label="Game area. Move with the left and right arrow keys, A and D, or touch controls.">Your browser does not support canvas.</canvas>
+        <div class="hud" aria-live="polite">
+          <div class="stat"><span class="stat-icon" aria-hidden="true">🪙</span><span class="stat-copy"><span class="stat-label">SCORE</span><span class="stat-value" id="scoreValue">0</span></span></div>
+          <div class="stat"><span class="stat-icon" aria-hidden="true">🏆</span><span class="stat-copy"><span class="stat-label">BEST</span><span class="stat-value" id="bestValue">0</span></span></div>
+        </div>
+
+        <div class="overlay" id="startOverlay">
+          <div class="dialog">
+            <div class="hero-emoji" aria-hidden="true">🐰✨</div>
+            <h1>COIN <span>RUSH</span></h1>
+            <p>Catch the shiny coins. Dodge the bombs.<br>How high can you score?</p>
+            <button class="primary-button" id="playButton" type="button">LET'S PLAY!</button>
+            <div class="instructions"><kbd>←</kbd><kbd>→</kbd><span>or</span><kbd>A</kbd><kbd>D</kbd><span>to move</span></div>
+          </div>
+        </div>
+
+        <div class="overlay" id="gameOverOverlay" hidden>
+          <div class="dialog">
+            <div class="hero-emoji" id="gameOverEmoji" aria-hidden="true">💥</div>
+            <h1 id="gameOverTitle">NICE TRY!</h1>
+            <p id="gameOverMessage">You collected <strong>0</strong> coins!</p>
+            <button class="primary-button" id="restartButton" type="button">PLAY AGAIN</button>
+            <div class="instructions"><span>Best score:</span><strong id="finalBest">0</strong><span>🏆</span></div>
+          </div>
+        </div>
+
+        <div class="touch-controls" aria-label="Touch movement controls">
+          <button class="touch-button" type="button" data-direction="left" aria-label="Move left">←</button>
+          <button class="touch-button" type="button" data-direction="right" aria-label="Move right">→</button>
+        </div>
+      </div>
+    </section>
+    <p class="hint">Collect <strong>🪙 coins</strong> &nbsp;·&nbsp; Avoid <strong>💣 bombs</strong> &nbsp;·&nbsp; Keep moving!</p>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const stage = document.getElementById("stage");
+      const scoreValue = document.getElementById("scoreValue");
+      const bestValue = document.getElementById("bestValue");
+      const startOverlay = document.getElementById("startOverlay");
+      const gameOverOverlay = document.getElementById("gameOverOverlay");
+      const playButton = document.getElementById("playButton");
+      const restartButton = document.getElementById("restartButton");
+      const soundToggle = document.getElementById("soundToggle");
+      const soundIcon = document.getElementById("soundIcon");
+      const soundLabel = document.getElementById("soundLabel");
+      const W = 960;
+      const H = 640;
+      const held = new Set();
+      const items = [];
+      const particles = [];
+      const stars = Array.from({ length: 45 }, (_, i) => ({
+        x: (i * 197 + 83) % W,
+        y: 90 + (i * 113) % 335,
+        size: 1 + (i % 3) * .55,
+        phase: i * .7
+      }));
+      const clouds = [
+        { x: 145, y: 170, scale: 1.15 }, { x: 492, y: 112, scale: .78 },
+        { x: 792, y: 227, scale: 1.28 }, { x: 925, y: 133, scale: .64 }
+      ];
+      const player = { x: W / 2, y: H - 69, vx: 0, targetX: W / 2, bob: 0 };
+
+      let score = 0;
+      let best = 0;
+      let bestAtStart = 0;
+      let gameState = "ready";
+      let spawnTimer = .7;
+      let lastFrame = 0;
+      let elapsed = 0;
+      let soundOn = true;
+      let audioContext = null;
+      let pointerActive = false;
+
+      try {
+        best = Math.max(0, Number.parseInt(localStorage.getItem("coinRushBest") || "0", 10) || 0);
+      } catch (error) {
+        console.warn("Could not read the saved best score.", error);
+      }
+      bestValue.textContent = String(best);
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(rect.width * dpr));
+        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+      }
+
+      function roundedRect(x, y, width, height, radius) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, radius);
+      }
+
+      function drawCloud(x, y, scale, alpha) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 54, 17, 0, 0, Math.PI * 2);
+        ctx.ellipse(-25, 5, 25, 24, 0, 0, Math.PI * 2);
+        ctx.ellipse(7, -4, 31, 34, 0, 0, Math.PI * 2);
+        ctx.ellipse(36, 8, 24, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBackground(time) {
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, "#8ed7f0");
+        sky.addColorStop(.68, "#d5f3f2");
+        sky.addColorStop(1, "#f7f5d4");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        const sun = ctx.createRadialGradient(756, 165, 12, 756, 165, 112);
+        sun.addColorStop(0, "rgba(255,246,185,.82)");
+        sun.addColorStop(1, "rgba(255,246,185,0)");
+        ctx.fillStyle = sun;
+        ctx.fillRect(640, 48, 232, 232);
+        ctx.fillStyle = "#fff1a6";
+        ctx.beginPath();
+        ctx.arc(756, 165, 38, 0, Math.PI * 2);
+        ctx.fill();
+
+        stars.forEach((star) => {
+          const twinkle = .28 + .48 * (Math.sin(time * .0018 + star.phase) + 1) / 2;
+          ctx.fillStyle = `rgba(255,255,255,${twinkle})`;
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        clouds.forEach((cloud, i) => {
+          const drift = Math.sin(time * .00012 + i) * 12;
+          drawCloud((cloud.x + drift + W) % (W + 140) - 70, cloud.y, cloud.scale, .77);
+        });
+
+        ctx.fillStyle = "#b7e6c0";
+        ctx.beginPath();
+        ctx.moveTo(0, 442);
+        ctx.quadraticCurveTo(130, 370, 285, 443);
+        ctx.quadraticCurveTo(450, 510, 635, 423);
+        ctx.quadraticCurveTo(810, 360, 960, 433);
+        ctx.lineTo(960, H);
+        ctx.lineTo(0, H);
+        ctx.fill();
+
+        ctx.fillStyle = "#8fd29b";
+        ctx.beginPath();
+        ctx.moveTo(0, 493);
+        ctx.quadraticCurveTo(185, 433, 355, 494);
+        ctx.quadraticCurveTo(570, 566, 745, 473);
+        ctx.quadraticCurveTo(855, 421, 960, 473);
+        ctx.lineTo(960, H);
+        ctx.lineTo(0, H);
+        ctx.fill();
+
+        const ground = ctx.createLinearGradient(0, 532, 0, H);
+        ground.addColorStop(0, "#82ce79");
+        ground.addColorStop(1, "#65b96e");
+        ctx.fillStyle = ground;
+        ctx.fillRect(0, 535, W, H - 535);
+        ctx.fillStyle = "rgba(255,255,255,.35)";
+        ctx.fillRect(0, 535, W, 4);
+        for (let i = 0; i < 38; i++) {
+          const x = (i * 97 + 25) % W;
+          const y = 550 + (i * 43) % 78;
+          ctx.strokeStyle = i % 2 ? "rgba(43,144,83,.28)" : "rgba(255,255,255,.35)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x, y + 5);
+          ctx.quadraticCurveTo(x - 5, y - 3, x - 7, y - 7);
+          ctx.moveTo(x, y + 5);
+          ctx.quadraticCurveTo(x + 4, y - 2, x + 7, y - 5);
+          ctx.stroke();
+        }
+      }
+
+      function drawCoin(item) {
+        const pulse = 1 + Math.sin(elapsed * 5 + item.phase) * .055;
+        ctx.save();
+        ctx.translate(item.x, item.y);
+        ctx.scale(pulse, pulse);
+        ctx.shadowColor = "rgba(255,190,34,.65)";
+        ctx.shadowBlur = 17;
+        const gold = ctx.createLinearGradient(-15, -15, 15, 16);
+        gold.addColorStop(0, "#fff37b");
+        gold.addColorStop(.45, "#ffd42f");
+        gold.addColorStop(1, "#f5a817");
+        ctx.fillStyle = gold;
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(255,255,255,.78)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#fff8c1";
+        ctx.font = "bold 17px Trebuchet MS, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("$", 0, 1);
+        ctx.restore();
+      }
+
+      function drawBomb(item) {
+        const wobble = Math.sin(elapsed * 7 + item.phase) * .08;
+        ctx.save();
+        ctx.translate(item.x, item.y);
+        ctx.rotate(wobble);
+        ctx.shadowColor = "rgba(72,53,99,.28)";
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = "#36465f";
+        ctx.beginPath();
+        ctx.arc(0, 2, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#627491";
+        ctx.beginPath();
+        ctx.ellipse(-5, -5, 4, 7, -.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#bd8d51";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(1, -14);
+        ctx.quadraticCurveTo(5, -22, 11, -18);
+        ctx.stroke();
+        ctx.fillStyle = "#ffb44f";
+        ctx.shadowColor = "#ff8c38";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(12, -19, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPlayer(time) {
+        const bob = gameState === "playing" ? Math.sin(time * .009) * 2.5 : 0;
+        const x = player.x;
+        const y = player.y + bob;
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.fillStyle = "rgba(42,105,74,.18)";
+        ctx.beginPath();
+        ctx.ellipse(0, 29, 25, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#f4b6a0";
+        ctx.beginPath();
+        ctx.ellipse(-11, -26, 7, 18, -.22, 0, Math.PI * 2);
+        ctx.ellipse(11, -26, 7, 18, .22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffd7c8";
+        ctx.beginPath();
+        ctx.ellipse(-11, -27, 3, 11, -.22, 0, Math.PI * 2);
+        ctx.ellipse(11, -27, 3, 11, .22, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#f4a98f";
+        ctx.beginPath();
+        ctx.ellipse(0, 9, 23, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffd1bd";
+        ctx.beginPath();
+        ctx.ellipse(0, -5, 24, 23, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff4e7";
+        ctx.beginPath();
+        ctx.ellipse(0, 3, 13, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#533b51";
+        ctx.beginPath();
+        ctx.arc(-8, -8, 2.4, 0, Math.PI * 2);
+        ctx.arc(8, -8, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f18a83";
+        ctx.beginPath();
+        ctx.ellipse(-15, 0, 4, 2.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(15, 0, 4, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#df6f76";
+        ctx.beginPath();
+        ctx.arc(0, -1, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#9d5a62";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 1);
+        ctx.quadraticCurveTo(-1, 5, -4, 4);
+        ctx.moveTo(0, 1);
+        ctx.quadraticCurveTo(1, 5, 4, 4);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffd84c";
+        ctx.beginPath();
+        ctx.arc(0, 15, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#f1b52b";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 15, 5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawParticles() {
+        particles.forEach((particle) => {
+          ctx.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+          ctx.fillStyle = particle.color;
+          ctx.beginPath();
+          ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      function draw(time) {
+        drawBackground(time);
+        items.forEach((item) => item.type === "coin" ? drawCoin(item) : drawBomb(item));
+        drawParticles();
+        drawPlayer(time);
+      }
+
+      function playTone(frequency, endFrequency, duration, type, volume) {
+        if (!soundOn) return;
+        try {
+          const Audio = window.AudioContext || window.webkitAudioContext;
+          if (!Audio) return;
+          if (!audioContext) audioContext = new Audio();
+          if (audioContext.state === "suspended") audioContext.resume();
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          oscillator.type = type;
+          oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+          oscillator.frequency.exponentialRampToValueAtTime(endFrequency, audioContext.currentTime + duration);
+          gain.gain.setValueAtTime(volume, audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + duration);
+          oscillator.connect(gain);
+          gain.connect(audioContext.destination);
+          oscillator.start();
+          oscillator.stop(audioContext.currentTime + duration);
+        } catch (error) {
+          console.warn("Could not play the sound effect.", error);
+        }
+      }
+
+      function burst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 45 + Math.random() * 150;
+          const life = .35 + Math.random() * .42;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 30,
+            life, maxLife: life,
+            size: 2 + Math.random() * 3,
+            color
+          });
+        }
+      }
+
+      function spawnItem() {
+        const bombChance = Math.min(.31, .18 + score * .003);
+        items.push({
+          type: Math.random() < bombChance ? "bomb" : "coin",
+          x: 38 + Math.random() * (W - 76),
+          y: -30,
+          speed: 188 + Math.min(score * 3.5, 175) + Math.random() * 35,
+          phase: Math.random() * Math.PI * 2,
+          drift: (Math.random() - .5) * 24
+        });
+      }
+
+      function update(delta) {
+        if (gameState !== "playing") return;
+        elapsed += delta;
+        const left = held.has("left");
+        const right = held.has("right");
+        const direction = Number(right) - Number(left);
+        if (direction) {
+          player.vx += direction * 1900 * delta;
+          player.vx = Math.max(-470, Math.min(470, player.vx));
+        } else {
+          player.vx *= Math.exp(-8 * delta);
+        }
+        player.x += player.vx * delta;
+        if (pointerActive) {
+          player.x += (player.targetX - player.x) * Math.min(1, delta * 12);
+        }
+        player.x = Math.max(30, Math.min(W - 30, player.x));
+
+        spawnTimer -= delta;
+        if (spawnTimer <= 0) {
+          spawnItem();
+          spawnTimer += Math.max(.43, .88 - score * .0035);
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+          const item = items[i];
+          item.y += item.speed * delta;
+          item.x += item.drift * delta;
+          item.x = Math.max(24, Math.min(W - 24, item.x));
+          const dx = item.x - player.x;
+          const dy = item.y - (player.y - 1);
+          if (dx * dx + dy * dy < 41 * 41) {
+            items.splice(i, 1);
+            if (item.type === "bomb") {
+              burst(player.x, player.y - 4, "#ff9b75", 23);
+              endGame();
+              return;
+            }
+            score++;
+            scoreValue.textContent = String(score);
+            burst(item.x, item.y, "#ffd84c", 10);
+            playTone(760, 1260, .12, "sine", .08);
+            if (score > best) {
+              best = score;
+              bestValue.textContent = String(best);
+              try {
+                localStorage.setItem("coinRushBest", String(best));
+              } catch (error) {
+                console.warn("Could not save the best score.", error);
+              }
+            }
+          } else if (item.y > H + 30) {
+            items.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const particle = particles[i];
+          particle.life -= delta;
+          particle.x += particle.vx * delta;
+          particle.y += particle.vy * delta;
+          particle.vy += 230 * delta;
+          if (particle.life <= 0) particles.splice(i, 1);
+        }
+      }
+
+      function startGame() {
+        score = 0;
+        bestAtStart = best;
+        scoreValue.textContent = "0";
+        items.length = 0;
+        particles.length = 0;
+        held.clear();
+        player.x = W / 2;
+        player.vx = 0;
+        player.targetX = W / 2;
+        pointerActive = false;
+        elapsed = 0;
+        spawnTimer = .35;
+        gameState = "playing";
+        startOverlay.hidden = true;
+        gameOverOverlay.hidden = true;
+        if (soundOn) playTone(480, 720, .1, "sine", .045);
+      }
+
+      function endGame() {
+        gameState = "over";
+        held.clear();
+        pointerActive = false;
+        playTone(230, 95, .32, "triangle", .12);
+        document.getElementById("gameOverEmoji").textContent = score > bestAtStart ? "🏆" : "💥";
+        document.getElementById("gameOverTitle").textContent = score > bestAtStart ? "NEW BEST!" : "NICE TRY!";
+        document.getElementById("gameOverMessage").innerHTML = `You collected <strong>${score}</strong> ${score === 1 ? "coin" : "coins"}!`;
+        document.getElementById("finalBest").textContent = String(best);
+        gameOverOverlay.hidden = false;
+      }
+
+      function frame(time) {
+        const delta = Math.min(.04, lastFrame ? (time - lastFrame) / 1000 : 0);
+        lastFrame = time;
+        update(delta);
+        draw(time);
+        requestAnimationFrame(frame);
+      }
+
+      function setPointerTarget(event) {
+        const rect = canvas.getBoundingClientRect();
+        player.targetX = Math.max(30, Math.min(W - 30, (event.clientX - rect.left) * W / rect.width));
+      }
+
+      playButton.addEventListener("click", startGame);
+      restartButton.addEventListener("click", startGame);
+      soundToggle.addEventListener("click", () => {
+        soundOn = !soundOn;
+        soundToggle.setAttribute("aria-pressed", String(!soundOn));
+        soundToggle.setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on");
+        soundIcon.textContent = soundOn ? "🔊" : "🔇";
+        soundLabel.textContent = soundOn ? "SOUND ON" : "SOUND OFF";
+        if (soundOn) playTone(610, 820, .09, "sine", .05);
+      });
+
+      window.addEventListener("keydown", (event) => {
+        const key = event.key.toLowerCase();
+        if (key === "arrowleft" || key === "a") {
+          held.add("left");
+          event.preventDefault();
+        } else if (key === "arrowright" || key === "d") {
+          held.add("right");
+          event.preventDefault();
+        } else if ((key === "enter" || key === " ") && gameState !== "playing") {
+          startGame();
+          event.preventDefault();
+        }
+      });
+      window.addEventListener("keyup", (event) => {
+        const key = event.key.toLowerCase();
+        if (key === "arrowleft" || key === "a") held.delete("left");
+        if (key === "arrowright" || key === "d") held.delete("right");
+      });
+      window.addEventListener("blur", () => held.clear());
+
+      canvas.addEventListener("pointerdown", (event) => {
+        if (gameState !== "playing") return;
+        pointerActive = true;
+        canvas.setPointerCapture(event.pointerId);
+        setPointerTarget(event);
+      });
+      canvas.addEventListener("pointermove", (event) => {
+        if (pointerActive) setPointerTarget(event);
+      });
+      canvas.addEventListener("pointerup", () => { pointerActive = false; });
+      canvas.addEventListener("pointercancel", () => { pointerActive = false; });
+
+      document.querySelectorAll(".touch-button").forEach((button) => {
+        const direction = button.dataset.direction;
+        const release = (event) => {
+          held.delete(direction);
+          button.classList.remove("is-down");
+          if (event && button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
+        };
+        button.addEventListener("pointerdown", (event) => {
+          if (gameState !== "playing") return;
+          event.preventDefault();
+          held.add(direction);
+          button.classList.add("is-down");
+          button.setPointerCapture(event.pointerId);
+        });
+        button.addEventListener("pointerup", release);
+        button.addEventListener("pointercancel", release);
+        button.addEventListener("lostpointercapture", () => {
+          held.delete(direction);
+          button.classList.remove("is-down");
+        });
+      });
+
+      const observer = new ResizeObserver(resizeCanvas);
+      observer.observe(stage);
+      resizeCanvas();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
